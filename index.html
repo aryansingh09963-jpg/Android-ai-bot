@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Aloo Pakdo - Chota Sa Game</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#1b2a4a">
 <style>
   body { margin:0; font-family: Arial, sans-serif; background:#1b2a4a; color:#fff; text-align:center; }
   h1 { margin:14px 0 4px; font-size:28px; }
@@ -20,6 +23,7 @@
 <canvas id="game" width="480" height="560"></canvas>
 <br>
 <button id="startBtn">Game Shuru Karo</button>
+<button id="installBtn" style="display:none">📱 App Install Karo</button>
 
 <script>
 const canvas = document.getElementById('game');
@@ -101,6 +105,21 @@ document.getElementById('startBtn').onclick = () => {
   updateHud(); resetAloo();
 };
 updateHud(); frame();
+</script>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+let installPrompt = null;
+addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); installPrompt = e;
+  document.getElementById('installBtn').style.display = 'inline-block';
+});
+document.getElementById('installBtn').onclick = async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+  document.getElementById('installBtn').style.display = 'none';
+};
 </script>
 </body>
 </html>
