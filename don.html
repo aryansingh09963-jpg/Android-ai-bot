@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DON — Sir ka AI Bot</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif; color: #eaf2ff; min-height: 100vh;
+    background: radial-gradient(1000px 600px at 80% -10%, #2b4a8f 0%, transparent 60%),
+                radial-gradient(800px 500px at 0% 110%, #5b2a86 0%, transparent 55%),
+                #0a1128;
+    display: flex; flex-direction: column; align-items: center; padding: 18px 12px 24px;
+  }
+  header { text-align: center; margin-bottom: 8px; }
+  .orb {
+    width: 104px; height: 104px; margin: 0 auto 8px; border-radius: 50%;
+    background: radial-gradient(circle at 32% 30%, #ffe9a8, #ffb703 42%, #fb8500 72%, #9d4edd 115%);
+    box-shadow: 0 0 42px #ffb70388, 0 0 90px #9d4edd55, inset -14px -18px 34px #00000055;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px; font-weight: 900; letter-spacing: 2px; color: #231303;
+    animation: float 3.2s ease-in-out infinite;
+  }
+  .orb.speaking { animation: pulse .55s ease-in-out infinite alternate; }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+  @keyframes pulse { from { transform: scale(1); box-shadow: 0 0 42px #ffb703aa; } to { transform: scale(1.07); box-shadow: 0 0 78px #ffb703ee; } }
+  h1 { font-size: 30px; letter-spacing: 4px; }
+  h1 span { color: #ffb703; }
+  .tag { color: #a9c3ee; margin-top: 2px; font-size: 15px; }
+  #pcStatus {
+    margin-top: 10px; display: inline-block; padding: 5px 14px; border-radius: 999px;
+    background: #ffffff14; border: 1px solid #ffffff2a; font-size: 13.5px;
+  }
+  #pcStatus .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ffb703; margin-right: 7px; }
+  #pcStatus.on .dot { background: #2ee66b; box-shadow: 0 0 9px #2ee66b; }
+  #pcStatus.off .dot { background: #ff5964; box-shadow: 0 0 9px #ff5964; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 14px 0 4px; max-width: 760px; }
+  .chip {
+    background: #ffffff12; border: 1px solid #ffffff2e; color: #dceaff; border-radius: 999px;
+    padding: 7px 15px; font-size: 14px; cursor: pointer; transition: .18s;
+  }
+  .chip:hover { background: #ffb703; color: #231303; border-color: #ffb703; font-weight: 700; }
+  #chat {
+    width: min(760px, 96vw); flex: 1; min-height: 300px; max-height: 52vh; overflow-y: auto;
+    background: #ffffff0d; border: 1px solid #ffffff22; border-radius: 20px;
+    padding: 16px; margin-top: 12px; backdrop-filter: blur(8px);
+    display: flex; flex-direction: column; gap: 10px; scroll-behavior: smooth;
+  }
+  .msg { max-width: 82%; padding: 11px 15px; border-radius: 17px; line-height: 1.45; font-size: 16px; white-space: pre-wrap; word-wrap: break-word; }
+  .msg.bot { align-self: flex-start; background: linear-gradient(135deg, #1d3263, #27356e); border: 1px solid #ffffff1f; border-bottom-left-radius: 5px; }
+  .msg.me { align-self: flex-end; background: linear-gradient(135deg, #ffb703, #fb8500); color: #231303; font-weight: 600; border-bottom-right-radius: 5px; }
+  .msg img { max-width: 100%; border-radius: 10px; margin-top: 6px; }
+  .bar { width: min(760px, 96vw); display: flex; gap: 9px; margin-top: 13px; }
+  #input {
+    flex: 1; padding: 15px 18px; border-radius: 999px; border: 1px solid #ffffff33;
+    background: #ffffff12; color: #fff; font-size: 16.5px; outline: none;
+  }
+  #input:focus { border-color: #ffb703; box-shadow: 0 0 0 3px #ffb70333; }
+  #input::placeholder { color: #93a9d4; }
+  .btn {
+    border: 0; border-radius: 999px; cursor: pointer; font-size: 17px; font-weight: 800;
+    padding: 0 22px; background: linear-gradient(135deg, #ffb703, #fb8500); color: #231303; transition: .18s;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 18px #fb850055; }
+  #micBtn { width: 54px; padding: 0; font-size: 22px; background: #ffffff16; color: #fff; border: 1px solid #ffffff33; }
+  #micBtn.listening { background: #ff5964; animation: pulse .5s infinite alternate; }
+  .foot { margin-top: 12px; color: #7f97c4; font-size: 13px; text-align: center; }
+  label.voice { font-size: 13.5px; color: #a9c3ee; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .row { width: min(760px, 96vw); display: flex; justify-content: space-between; align-items: center; margin-top: 9px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="orb" id="orb">DON</div>
+  <h1>DON <span>AI BOT</span></h1>
+  <div class="tag">Sir ka apna bot — baatein bhi, PC ke kaam bhi 😎</div>
+  <div id="pcStatus"><span class="dot"></span><span id="pcText">PC se jud raha hun…</span></div>
+</header>
+
+<div class="chips" id="chips"></div>
+<div id="chat"></div>
+
+<div class="bar">
+  <button class="btn" id="micBtn" title="Bol kar bolo">🎤</button>
+  <input id="input" placeholder="Bolo Sir, kya karna hai? (jaise: YouTube kholo)" autocomplete="off">
+  <button class="btn" id="sendBtn">Bhejo ➤</button>
+</div>
+<div class="row">
+  <label class="voice"><input type="checkbox" id="voiceOn" checked> 🔊 Don ki awaaz</label>
+  <span class="foot">Mic dabao aur Hindi mein bolo, ya type karo</span>
+</div>
+
+<script>
+const BRIDGE = 'http://127.0.0.1:8766';
+const chat = document.getElementById('chat');
+const input = document.getElementById('input');
+const orb = document.getElementById('orb');
+let pcOn = false;
+
+const QUICK = ['YouTube kholo','PC ki jaankari do','Screenshot dikhao','Notepad kholo',
+  'Time kya hai','Ek joke sunao','Google par cricket score search karo','Aloo Pakdo game kholo',
+  'VS Code kholo','Refresh karo'];
+const chipsEl = document.getElementById('chips');
+QUICK.forEach(q => {
+  const b = document.createElement('button');
+  b.className = 'chip'; b.textContent = q;
+  b.onclick = () => handle(q);
+  chipsEl.appendChild(b);
+});
+
+function addMsg(text, who, imgSrc) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + who;
+  d.textContent = text;
+  if (imgSrc) { const im = document.createElement('img'); im.src = imgSrc; d.appendChild(im); }
+  chat.appendChild(d);
+  chat.scrollTop = chat.scrollHeight;
+  return d;
+}
+function speak(text) {
+  if (!document.getElementById('voiceOn').checked || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/[😎🎤➤🔊🥔🎮❤️🏆✅⚠️]/g, ''));
+  u.lang = 'hi-IN'; u.rate = 0.98;
+  const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.startsWith('hi'));
+  if (v) u.voice = v;
+  u.onstart = () => orb.classList.add('speaking');
+  u.onend = u.onerror = () => orb.classList.remove('speaking');
+  speechSynthesis.speak(u);
+}
+function reply(text, imgSrc) { addMsg(text, 'bot', imgSrc); speak(text); }
+
+async function bridge(path, body) {
+  const r = await fetch(BRIDGE + path, body ? {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+  } : {});
+  if (!r.ok) throw new Error('bridge ' + r.status);
+  return r.json();
+}
+async function checkPC() {
+  const el = document.getElementById('pcStatus');
+  try {
+    const h = await bridge('/health');
+    pcOn = true; el.className = 'on';
+    document.getElementById('pcText').textContent = 'PC juda hai ✅ ' + h.os + ' — kaam ke liye taiyaar';
+  } catch (e) {
+    pcOn = false; el.className = 'off';
+    document.getElementById('pcText').textContent = 'PC bridge nahi mila — baatein chalengi, PC ke kaam ke liye bridge chalu rakho';
+  }
+}
+checkPC(); setInterval(checkPC, 15000);
+
+const SITES = {
+  youtube: 'https://www.youtube.com', google: 'https://www.google.com',
+  github: 'https://github.com', facebook: 'https://www.facebook.com',
+  instagram: 'https://www.instagram.com', whatsapp: 'https://web.whatsapp.com',
+  pmagy: 'https://pmagy.gov.in', gmail: 'https://mail.google.com',
+  'aloo pakdo': 'https://aryansingh09963-jpg.github.io/Android-ai-bot/',
+  game: 'https://aryansingh09963-jpg.github.io/Android-ai-bot/'
+};
+const APPS = {
+  notepad: 'notepad.exe', calculator: 'calc.exe', paint: 'mspaint.exe',
+  'vs code': 'code', vscode: 'code', explorer: 'explorer.exe',
+  'file explorer': 'explorer.exe', chrome: 'chrome', edge: 'msedge',
+  cmd: 'cmd.exe', powershell: 'powershell.exe'
+};
+const JOKES = [
+  'Teacher: Beta, bade hokar kya banoge? Pappu: Sir, bada! 😂',
+  'Doctor: Aapko aaram ki sakht zaroorat hai. Mareez: To fees bhi aaram se le lo na! 😂',
+  'Aloo ne tokri se kaha — tum na hoti to main gir jata. Tokri boli — isiliye to game bana hai! 🥔😂',
+  'Computer ne kaha — mujhe virus ho gaya. Dusra bola — to mask pehno, update baad mein! 😂'
+];
+
+async function pcOpen(target, label) {
+  if (!pcOn) { window.open(target.startsWith('http') ? target : 'about:blank', '_blank'); return reply(label + ' khol diya Sir (browser mein).'); }
+  try { await bridge('/open', {target}); reply('Ho gaya Sir ✅ ' + label + ' PC par khol diya.'); }
+  catch (e) { reply('Sir, PC par kholne mein dikkat aayi. Bridge chalu hai na?'); }
+}
+
+async function handle(raw) {
+  const text = raw.trim();
+  if (!text) return;
+  addMsg(text, 'me');
+  input.value = '';
+  const t = text.toLowerCase();
+
+  // --- baatein ---
+  if (/^(hi|hello|hey|namaste|namaskar|ram ram|hyy+)\b/.test(t))
+    return reply('Namaste Sir! 🙏 Main Don, aapka bot. Boliye, aaj PC par kya kaam karna hai?');
+  if (t.includes('kaise ho') || t.includes('kaisa hai') || t.includes('kya haal'))
+    return reply('Ekdam khatarnak hun Sir 😎 PC bhi ' + (pcOn ? 'juda hua hai, sab taiyaar hai.' : 'abhi juda nahi hai, par baatein full chalengi.'));
+  if (t.includes('tumhara naam') || t.includes('tera naam') || t.includes('kaun ho'))
+    return reply('Mera naam Don hai Sir — aapne hi rakha tha. Main aapka AI bot hun, baatein bhi karta hun aur PC ke kaam bhi.');
+  if (t.includes('joke') || t.includes('hasao') || t.includes('chutkula'))
+    return reply(JOKES[Math.floor(Math.random() * JOKES.length)]);
+  if (t.includes('shukriya') || t.includes('thank'))
+    return reply('Koi baat nahi Sir, ye to mera kaam hai. Aur kuch boliye!');
+  if (t.includes('time') || t.includes('samay') || t.includes('baje'))
+    return reply('Sir, abhi ' + new Date().toLocaleTimeString('hi-IN', {hour:'numeric', minute:'2-digit'}) + ' baje hain.');
+  if (t.includes('date') || t.includes('tarikh') || t.includes('aaj kya din') || t.includes('kaun sa din'))
+    return reply('Aaj ' + new Date().toLocaleDateString('hi-IN', {weekday:'long', day:'numeric', month:'long', year:'numeric'}) + ' hai Sir.');
+  const calc = t.match(/([\d.]+)\s*([+\-*/x×])\s*([\d.]+)/);
+  if (calc && (t.includes('kitna') || t.includes('hisaab') || t.includes('calculate') || calc[0].length >= t.length - 2)) {
+    const a = parseFloat(calc[1]), b = parseFloat(calc[3]);
+    const op = calc[2].replace('x','*').replace('×','*');
+    const ans = op==='+' ? a+b : op==='-' ? a-b : op==='*' ? a*b : (b===0 ? '∞ (zero se bhaag nahi hota Sir)' : a/b);
+    return reply('Sir, ' + a + ' ' + op + ' ' + b + ' = ' + ans);
+  }
+
+  // --- search ---
+  let m = t.match(/youtube (?:par|pe) (.+?)(?: chalao| search karo| khojo| lagao)?$/);
+  if (m && !t.endsWith('kholo'))
+    return pcOpen('https://www.youtube.com/results?search_query=' + encodeURIComponent(m[1]), 'YouTube par "' + m[1] + '"');
+  m = t.match(/google (?:par|pe) (.+?)(?: search karo| khojo)?$/);
+  if (m && !t.endsWith('kholo'))
+    return pcOpen('https://www.google.com/search?q=' + encodeURIComponent(m[1]), 'Google par "' + m[1] + '"');
+
+  // --- PC ke kaam ---
+  if (t.includes('screenshot')) {
+    if (!pcOn) return reply('Sir, screenshot ke liye PC bridge chalu chahiye. Abhi PC juda nahi dikh raha.');
+    try {
+      reply('Ek second Sir, PC ki photo leta hun… 📸');
+      const s = await bridge('/screenshot', {});
+      return reply('Ye raha Sir, aapke PC ki screen 👇', 'data:image/bmp;base64,' + s.image_base64);
+    } catch (e) { return reply('Screenshot nahi ho paya Sir, bridge check karo.'); }
+  }
+  if (t.includes('refresh')) {
+    if (!pcOn) return reply('Sir, refresh ke liye PC bridge chahiye.');
+    try { await bridge('/refresh', {}); return reply('Ho gaya Sir ✅ PC refresh kar diya.'); }
+    catch (e) { return reply('Refresh nahi hua Sir.'); }
+  }
+  if (t.includes('pc ki jaankari') || t.includes('pc info') || t.includes('system info') || t.includes('ram') || t.includes('storage') || t.includes('disk')) {
+    if (!pcOn) return reply('Sir, PC ki jaankari ke liye bridge chalu chahiye.');
+    try {
+      reply('Check karta hun Sir… 🔍');
+      const cmd = "$os=Get-CimInstance Win32_OperatingSystem; $ram=[math]::Round($os.TotalVisibleMemorySize/1MB,1); $free=[math]::Round($os.FreePhysicalMemory/1MB,1); $d=Get-PSDrive C,D -ErrorAction SilentlyContinue | ForEach-Object { $_.Name + ': ' + [math]::Round($_.Free/1GB,1) + ' GB khaali' }; \"RAM: $ram GB (khaali $free GB)`n\" + ($d -join \"`n\")";
+      const r = await bridge('/run', {command: cmd, shell: 'powershell', timeout: 30});
+      return reply('Sir, PC ki haalat:\n' + (r.stdout || 'jaankari nahi mili').trim());
+    } catch (e) { return reply('Jaankari nahi mili Sir.'); }
+  }
+  if (t.includes('kholo') || t.includes('open') || t.includes('chalao') || t.includes('start karo')) {
+    for (const [name, url] of Object.entries(SITES))
+      if (t.includes(name)) return pcOpen(url, name.charAt(0).toUpperCase() + name.slice(1));
+    for (const [name, app] of Object.entries(APPS))
+      if (t.includes(name)) return pcOpen(app, name);
+    const url = t.match(/([\w-]+\.(com|in|org|net|io))/);
+    if (url) return pcOpen('https://' + url[1], url[1]);
+    return reply('Sir, kya kholun? YouTube, Google, GitHub, Notepad, VS Code — naam boliye, turant khol dunga.');
+  }
+  if (t.includes('band karo') || t.includes('shutdown') || t.includes('pc band'))
+    return reply('Sir, PC band karna bada kadam hai — ye main khud nahi karunga. Aap Start menu se band kar dijiye, main baaki sab kaam kar dunga. 🙏');
+  if (t.includes('kya kar sakte') || t.includes('help') || t.includes('madad') || t.includes('kaam batao'))
+    return reply('Sir, main ye sab kar sakta hun:\n• Baatein, joke, time/date, hisaab\n• "YouTube kholo", "Notepad kholo", "VS Code kholo"\n• "YouTube par gaana chalao", "Google par search karo"\n• "Screenshot dikhao", "PC ki jaankari do", "Refresh karo"\nBas boliye ya likhiye!');
+
+  return reply('Sir, ye wala samajh nahi aaya 🙏 Aise bolkar dekho: "YouTube kholo", "PC ki jaankari do", ya "ek joke sunao". Aur gehri AI wali baat ho to asli Don (Muse) aapke phone par hai hi!');
+}
+
+document.getElementById('sendBtn').onclick = () => handle(input.value);
+input.addEventListener('keydown', e => { if (e.key === 'Enter') handle(input.value); });
+
+// --- awaaz se bolo ---
+const micBtn = document.getElementById('micBtn');
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) {
+  const rec = new SR();
+  rec.lang = 'hi-IN'; rec.interimResults = false;
+  micBtn.onclick = () => { try { rec.start(); } catch(e){} };
+  rec.onstart = () => { micBtn.classList.add('listening'); input.placeholder = 'Sun raha hun Sir… boliye 🎤'; };
+  rec.onend = () => { micBtn.classList.remove('listening'); input.placeholder = 'Bolo Sir, kya karna hai? (jaise: YouTube kholo)'; };
+  rec.onresult = e => handle(e.results[0][0].transcript);
+  rec.onerror = () => reply('Sir, awaaz saaf nahi aayi. Mic phir dabakar bolo, ya type kar do.');
+} else {
+  micBtn.onclick = () => reply('Sir, is browser mein mic wala option nahi hai. Type karke boliye, kaam ho jayega.');
+}
+
+reply('Namaste Sir! 🙏 Main Don hun — aapka khatarnak AI bot 😎\nBaatein bhi karunga aur PC ke kaam bhi. Mic dabakar bolo ya neeche likho — jaise "YouTube kholo" ya "PC ki jaankari do".');
+</script>
+</body>
+</html>
